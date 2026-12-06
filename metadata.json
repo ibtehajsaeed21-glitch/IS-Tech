@@ -1,0 +1,6 @@
+{
+  "name": "IS Tech — Computer & Mobile Accessories Store",
+  "description": "Fast, trustworthy online store for computer and mobile accessories across Pakistan with PKR pricing, Cash on Delivery, card payments, live order tracking, and full admin operations.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
