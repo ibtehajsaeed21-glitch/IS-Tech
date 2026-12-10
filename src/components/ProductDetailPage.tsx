@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import type { DeliveryZone, Product, ProductVariant, Review } from '../types';
 import { formatPkr, formatShortDate } from '../utils/format';
+import { apiFetch } from '../utils/staticFallback';
 import { ProductArtwork } from './ProductArtwork';
 import { ProductCard } from './ProductCard';
 import type { AppRoute } from './Header';
@@ -82,7 +83,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
   useEffect(() => {
     let active = true;
     setLoading(true);
-    fetch(`/api/products/${encodeURIComponent(slug)}`)
+    apiFetch(`/api/products/${encodeURIComponent(slug)}`)
       .then((r) => (r.ok ? r.json() : null))
       .then((data) => {
         if (!active || !data?.product) return;
@@ -104,7 +105,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
 
   useEffect(() => {
     if (!product || !estimateCity) return;
-    fetch('/api/delivery/estimate', {
+    apiFetch('/api/delivery/estimate', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -195,7 +196,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
     setRevMsg('');
     const headers: Record<string, string> = { 'Content-Type': 'application/json' };
     if (authToken) headers.Authorization = `Bearer ${authToken}`;
-    const res = await fetch(`/api/products/${product.id}/reviews`, {
+    const res = await apiFetch(`/api/products/${product.id}/reviews`, {
       method: 'POST',
       headers,
       body: JSON.stringify({

@@ -202,6 +202,7 @@ export const DEFAULT_BANNERS: HeroBanner[] = [
     cta_category: 'all',
     accent_label: 'Free delivery over Rs. 5,000',
     artwork_key: 'hero-desk',
+    image: '/assets/images/banners/banner-hero-desk.svg',
     active: true,
   },
   {
@@ -212,7 +213,8 @@ export const DEFAULT_BANNERS: HeroBanner[] = [
     cta_label: 'Explore Power Banks',
     cta_category: 'cat-powerbanks',
     accent_label: 'Up to 22.5W–65W PD Output',
-    artwork_key: 'powerbank',
+    artwork_key: 'powerbank-pro',
+    image: '/assets/images/banners/banner-power-gan.svg',
     active: true,
   },
   {
@@ -223,7 +225,8 @@ export const DEFAULT_BANNERS: HeroBanner[] = [
     cta_label: 'Shop Creator Gear',
     cta_category: 'cat-gopro',
     accent_label: '1-Year Official Warranty',
-    artwork_key: 'gopro',
+    artwork_key: 'gopro-hero',
+    image: '/assets/images/banners/banner-creator-gopro.svg',
     active: true,
   },
 ];
@@ -290,6 +293,7 @@ export interface SeedProductInput {
     color_hex?: string;
   }[];
   artwork_key: string;
+  images?: string[];
   tags: string[];
   stock_qty: number;
   low_stock_threshold: number;
@@ -304,7 +308,7 @@ export interface SeedProductInput {
   sales_count: number;
 }
 
-export const SEED_PRODUCTS: SeedProductInput[] = [
+const RAW_SEED_PRODUCTS: SeedProductInput[] = [
   {
     id: 'prod-mx-master-3s',
     name: 'Logitech MX Master 3S Wireless Mouse',
@@ -1408,3 +1412,8 @@ export const SEED_PRODUCTS: SeedProductInput[] = [
     sales_count: 34,
   },
 ];
+
+export const SEED_PRODUCTS: (SeedProductInput & { images: string[] })[] = RAW_SEED_PRODUCTS.map((p) => ({
+  ...p,
+  images: p.images && p.images.length > 0 ? p.images : [`/assets/images/products/${p.slug}.svg`],
+}));

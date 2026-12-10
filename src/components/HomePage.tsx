@@ -21,6 +21,7 @@ import {
   Video,
 } from 'lucide-react';
 import type { Category, Product, Review, StoreSettings } from '../types';
+import { apiFetch } from '../utils/staticFallback';
 import { ProductArtwork } from './ProductArtwork';
 import { ProductCard } from './ProductCard';
 import type { AppRoute } from './Header';
@@ -112,7 +113,7 @@ export const HomePage: React.FC<HomePageProps> = ({
     e.preventDefault();
     setSubFeedback('');
     try {
-      const res = await fetch('/api/newsletter', {
+      const res = await apiFetch('/api/newsletter', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ contact: subContact, channel: subChannel }),
@@ -195,12 +196,13 @@ export const HomePage: React.FC<HomePageProps> = ({
               </div>
             </div>
 
-            <div className="lg:col-span-5 bg-slate-900/60 border-t lg:border-t-0 lg:border-l border-slate-800 relative min-h-[240px]">
+            <div className="lg:col-span-5 bg-[#0B1120] border-t lg:border-t-0 lg:border-l border-slate-800 relative min-h-[240px]">
               <ProductArtwork
                 artworkKey={banner.artwork_key}
+                imageUrl={banner.image}
                 alt={banner.title}
                 accentColor="#3B82F6"
-                className="h-full"
+                className="h-full bg-[#0B1120]"
               />
             </div>
           </div>

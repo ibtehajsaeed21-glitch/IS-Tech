@@ -34,6 +34,7 @@ import type {
   UserRole,
 } from '../../types';
 import { downloadCsv, formatDateTime, formatPkr } from '../../utils/format';
+import { apiFetch } from '../../utils/staticFallback';
 import {
   InventoryManager,
   OrdersManager,
@@ -152,7 +153,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
   const [settingsSavedMsg, setSettingsSavedMsg] = useState('');
 
   useEffect(() => {
-    fetch('/api/admin/auth-status')
+    apiFetch('/api/admin/auth-status')
       .then((r) => r.json())
       .then((d) => setAuthStatus(d))
       .catch(() => {});
@@ -163,7 +164,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
     const h = { Authorization: `Bearer ${tok}` };
 
     const safeFetch = async (url: string) => {
-      const r = await fetch(url, { headers: h });
+      const r = await apiFetch(url, { headers: h });
       return r.ok ? r.json() : null;
     };
 
@@ -210,7 +211,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
   const handleBootstrap = async (e: React.FormEvent) => {
     e.preventDefault();
     setAuthError('');
-    const res = await fetch('/api/admin/bootstrap', {
+    const res = await apiFetch('/api/admin/bootstrap', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ name: claimName, email: claimEmail, password: claimPassword }),
@@ -228,7 +229,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
   const handleAdminLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setAuthError('');
-    const res = await fetch('/api/admin/login', {
+    const res = await apiFetch('/api/admin/login', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ email: loginEmail, password: loginPassword }),
@@ -642,7 +643,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                 <form
                   onSubmit={async (e) => {
                     e.preventDefault();
-                    await fetch('/api/admin/coupons', {
+                    await apiFetch('/api/admin/coupons', {
                       method: 'POST',
                       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${adminToken}` },
                       body: JSON.stringify({
@@ -691,7 +692,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                         <button
                           type="button"
                           onClick={async () => {
-                            await fetch(`/api/admin/coupons/${c.id}`, {
+                            await apiFetch(`/api/admin/coupons/${c.id}`, {
                               method: 'PATCH',
                               headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${adminToken}` },
                               body: JSON.stringify({ is_active: !c.is_active }),
@@ -705,7 +706,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                         <button
                           type="button"
                           onClick={async () => {
-                            await fetch(`/api/admin/coupons/${c.id}`, {
+                            await apiFetch(`/api/admin/coupons/${c.id}`, {
                               method: 'DELETE',
                               headers: { Authorization: `Bearer ${adminToken}` },
                             });
@@ -772,7 +773,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                 <button
                   type="button"
                   onClick={async () => {
-                    await fetch('/api/admin/settings', {
+                    await apiFetch('/api/admin/settings', {
                       method: 'PUT',
                       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${adminToken}` },
                       body: JSON.stringify(settings),
@@ -949,7 +950,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                   <button
                     type="button"
                     onClick={async () => {
-                      await fetch('/api/admin/settings', {
+                      await apiFetch('/api/admin/settings', {
                         method: 'PUT',
                         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${adminToken}` },
                         body: JSON.stringify(settings),
@@ -971,7 +972,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                   <form
                     onSubmit={async (e) => {
                       e.preventDefault();
-                      const r = await fetch('/api/admin/staff', {
+                      const r = await apiFetch('/api/admin/staff', {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${adminToken}` },
                         body: JSON.stringify({ name: staffName, email: staffEmail, password: staffPass, role: staffRole }),
@@ -1020,7 +1021,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                           type="number"
                           defaultValue={z.standard_fee_pkr}
                           onBlur={async (e) => {
-                            await fetch(`/api/admin/delivery-zones/${z.id}`, {
+                            await apiFetch(`/api/admin/delivery-zones/${z.id}`, {
                               method: 'PATCH',
                               headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${adminToken}` },
                               body: JSON.stringify({ standard_fee_pkr: Number(e.target.value) }),

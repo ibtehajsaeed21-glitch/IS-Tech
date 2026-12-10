@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import type { Category } from '../types';
 import { formatPkr } from '../utils/format';
+import { apiFetch } from '../utils/staticFallback';
 import { ProductArtwork } from './ProductArtwork';
 
 export type AppRoute =
@@ -86,7 +87,7 @@ export const Header: React.FC<HeaderProps> = ({
     }
     const timer = setTimeout(async () => {
       try {
-        const res = await fetch(`/api/search/suggest?q=${encodeURIComponent(q)}`);
+        const res = await apiFetch(`/api/search/suggest?q=${encodeURIComponent(q)}`);
         if (res.ok) {
           const data = (await res.json()) as SuggestResponse;
           setSuggestions(data);
@@ -125,9 +126,15 @@ export const Header: React.FC<HeaderProps> = ({
         <button
           type="button"
           onClick={() => onNavigate('home')}
-          className="font-display text-lg sm:text-xl font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-blue-600 rounded"
+          className="inline-flex items-center gap-2 font-display text-lg sm:text-xl font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-blue-600 rounded"
         >
-          IS Tech
+          <img
+            src="/favicon.svg"
+            alt=""
+            aria-hidden="true"
+            className="w-7 h-7 rounded-md shrink-0"
+          />
+          <span>IS Tech</span>
         </button>
 
         <nav className="hidden md:flex items-center gap-6 text-sm font-medium text-slate-600" aria-label="Primary">

@@ -319,6 +319,7 @@ export function initDatabase() {
   `);
 
   seedIfEmpty();
+  syncSeedAssets();
 }
 
 function seedIfEmpty() {
@@ -363,7 +364,7 @@ function seedIfEmpty() {
         p.id, p.name, p.slug, p.brand, p.category_id, p.sub_category, p.sku, p.barcode,
         p.short_desc, p.long_desc, JSON.stringify(p.highlights), p.price_pkr, p.compare_at_pkr, p.cost_pkr,
         p.weight_grams, p.warranty_text, p.return_text, JSON.stringify(p.specs), JSON.stringify(p.attributes),
-        JSON.stringify(p.variants), p.artwork_key, '[]', '', JSON.stringify(p.tags), p.stock_qty,
+        JSON.stringify(p.variants), p.artwork_key, JSON.stringify(p.images || []), '', JSON.stringify(p.tags), p.stock_qty,
         p.low_stock_threshold, p.allow_backorder ? 1 : 0, p.free_shipping ? 1 : 0, 'published',
         p.is_featured ? 1 : 0, p.is_new_arrival ? 1 : 0, p.is_best_seller ? 1 : 0, p.is_deal ? 1 : 0,
         p.rating_avg, p.review_count, p.sales_count, now
@@ -479,4 +480,47 @@ function seedIfEmpty() {
       VALUES (?, ?, ?, ?, ?, ?, 'PKR', 'charge', 'paid', ?, '{}', ?)
     `).run('txn-seed-1', 'ord-seed-2', 'IST-2026-1042', 'PayFast Pakistan', 'PF-TXN-884120', 14760, 'seed-idem-2', daysAgo(2));
   }
+}
+
+function syncSeedAssets() {
+  const updateProdImg = db.prepare('UPDATE products SET images_json = ? WHERE id = ? AND (images_json = ? OR images_json = ?)');
+  for (const p of SEED_PRODUCTS) {
+    if (p.images && p.images.length > 0) {
+      updateProdImg.run(JSON.stringify(p.images), p.id, '[]', '');
+    }
+  }
+
+  const settingsRow = db.prepare('SELECT value_json FROM store_settings WHERE key = ?').get('store_config');
+  if (settingsRow && typeof settingsRow.value_json === 'string') {
+    try {
+      const parsed = JSON.parse(settingsRow.value_json) as StoreSettingsShape;
+      if (Array.isArray(parsed.banners)) {
+        const defaultMap = new Map(DEFAULT_STORE_SETTINGS.banners.map((b) => [b.id, b]));
+        let changed = false;
+        parsed.banners = parsed.banners.map((b) => {
+          const def = defaultMap.get(b.id);
+          if (!def) return b;
+          const next = { ...b };
+          if (!next.image && def.image) {
+            next.image = def.image;
+            changed = true;
+          }
+          if (next.artwork_key !== def.artwork_key && (next.artwork_key === 'powerbank' || next.artwork_key === 'gopro')) {
+            next.artwork_key = def.artwork_key;
+            changed = true;
+          }
+          return next;
+        });
+        if (changed) {
+          db.prepare('UPDATE store_settings SET value_json = ? WHERE key = ?').run(JSON.stringify(parsed), 'store_config');
+        }
+      }
+    } catch {
+      // ignore malformed settings JSON
+    }
+  }
+}
+
+interface StoreSettingsShape {
+  banners?: { id: string; artwork_key: string; image?: string }[];
 }

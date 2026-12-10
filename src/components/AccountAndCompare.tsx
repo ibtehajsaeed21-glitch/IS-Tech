@@ -26,6 +26,7 @@ import {
   getStatusLabel,
   PAKISTAN_PROVINCES,
 } from '../utils/format';
+import { apiFetch } from '../utils/staticFallback';
 import { ProductArtwork } from './ProductArtwork';
 import type { AppRoute } from './Header';
 
@@ -94,7 +95,7 @@ export const AccountPage: React.FC<AccountPageProps> = ({
     if (!authToken || !user) return;
     setProfName(user.name);
     setProfEmail(user.email);
-    fetch('/api/orders/my', { headers: { Authorization: `Bearer ${authToken}` } })
+    apiFetch('/api/orders/my', { headers: { Authorization: `Bearer ${authToken}` } })
       .then((r) => r.json())
       .then((d) => setMyOrders(d.orders || []))
       .catch(() => {});
@@ -103,7 +104,7 @@ export const AccountPage: React.FC<AccountPageProps> = ({
   const handlePasswordLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setAuthErr('');
-    const res = await fetch('/api/auth/login', {
+    const res = await apiFetch('/api/auth/login', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ identifier, password }),
@@ -119,7 +120,7 @@ export const AccountPage: React.FC<AccountPageProps> = ({
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
     setAuthErr('');
-    const res = await fetch('/api/auth/register', {
+    const res = await apiFetch('/api/auth/register', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ name: regName, email: regEmail, phone: regPhone, password }),
@@ -135,7 +136,7 @@ export const AccountPage: React.FC<AccountPageProps> = ({
   const handleRequestOtp = async (e: React.FormEvent) => {
     e.preventDefault();
     setAuthErr('');
-    const res = await fetch('/api/auth/otp/request', {
+    const res = await apiFetch('/api/auth/otp/request', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ phone: otpPhone, purpose: 'login' }),
@@ -152,7 +153,7 @@ export const AccountPage: React.FC<AccountPageProps> = ({
   const handleVerifyOtp = async (e: React.FormEvent) => {
     e.preventDefault();
     setAuthErr('');
-    const res = await fetch('/api/auth/otp/verify', {
+    const res = await apiFetch('/api/auth/otp/verify', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ challengeId: otpChallengeId, code: otpCode }),
@@ -168,7 +169,7 @@ export const AccountPage: React.FC<AccountPageProps> = ({
   const handleSaveAddress = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!authToken) return;
-    const res = await fetch('/api/addresses', {
+    const res = await apiFetch('/api/addresses', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${authToken}` },
       body: JSON.stringify({
@@ -191,7 +192,7 @@ export const AccountPage: React.FC<AccountPageProps> = ({
 
   const handleExportData = async () => {
     if (!authToken) return;
-    const res = await fetch('/api/account/export', {
+    const res = await apiFetch('/api/account/export', {
       headers: { Authorization: `Bearer ${authToken}` },
     });
     if (res.ok) {
@@ -202,7 +203,7 @@ export const AccountPage: React.FC<AccountPageProps> = ({
 
   const handleDeleteAccount = async () => {
     if (!authToken) return;
-    const res = await fetch('/api/account', {
+    const res = await apiFetch('/api/account', {
       method: 'DELETE',
       headers: { Authorization: `Bearer ${authToken}` },
     });
@@ -481,7 +482,7 @@ export const AccountPage: React.FC<AccountPageProps> = ({
                     <button
                       type="button"
                       onClick={async () => {
-                        await fetch(`/api/addresses/${a.id}`, {
+                        await apiFetch(`/api/addresses/${a.id}`, {
                           method: 'DELETE',
                           headers: { Authorization: `Bearer ${authToken}` },
                         });
@@ -531,7 +532,7 @@ export const AccountPage: React.FC<AccountPageProps> = ({
               <form
                 onSubmit={async (e) => {
                   e.preventDefault();
-                  const res = await fetch('/api/auth/profile', {
+                  const res = await apiFetch('/api/auth/profile', {
                     method: 'PATCH',
                     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${authToken}` },
                     body: JSON.stringify({ name: profName, email: profEmail, new_password: profPass || undefined }),

@@ -153,6 +153,7 @@ export interface HeroBanner {
   cta_category: string;
   accent_label: string;
   artwork_key: string;
+  image?: string;
   active: boolean;
 }
 

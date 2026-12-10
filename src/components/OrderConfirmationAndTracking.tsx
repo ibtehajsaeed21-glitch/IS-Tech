@@ -20,6 +20,7 @@ import {
   getStatusBadgeClasses,
   getStatusLabel,
 } from '../utils/format';
+import { apiFetch } from '../utils/staticFallback';
 
 export const InvoiceModal: React.FC<{ order: Order | null; onClose: () => void }> = ({
   order,
@@ -317,7 +318,7 @@ export const OrderTrackingPage: React.FC<OrderTrackingPageProps> = ({
     try {
       const headers: Record<string, string> = { 'Content-Type': 'application/json' };
       if (authToken) headers.Authorization = `Bearer ${authToken}`;
-      const res = await fetch('/api/orders/track', {
+      const res = await apiFetch('/api/orders/track', {
         method: 'POST',
         headers,
         body: JSON.stringify({ order_number: num.trim(), phone: ph.trim() }),
@@ -348,7 +349,7 @@ export const OrderTrackingPage: React.FC<OrderTrackingPageProps> = ({
     setActionMsg('');
     const headers: Record<string, string> = { 'Content-Type': 'application/json' };
     if (authToken) headers.Authorization = `Bearer ${authToken}`;
-    const res = await fetch(`/api/orders/${order.id}/cancel`, {
+    const res = await apiFetch(`/api/orders/${order.id}/cancel`, {
       method: 'POST',
       headers,
       body: JSON.stringify({ phone: phone || order.customer_phone }),
@@ -367,7 +368,7 @@ export const OrderTrackingPage: React.FC<OrderTrackingPageProps> = ({
     if (!order) return;
     const headers: Record<string, string> = { 'Content-Type': 'application/json' };
     if (authToken) headers.Authorization = `Bearer ${authToken}`;
-    const res = await fetch(`/api/orders/${order.id}/returns`, {
+    const res = await apiFetch(`/api/orders/${order.id}/returns`, {
       method: 'POST',
       headers,
       body: JSON.stringify({

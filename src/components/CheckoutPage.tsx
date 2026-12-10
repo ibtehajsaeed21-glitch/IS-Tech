@@ -22,6 +22,7 @@ import {
   normalizePkPhoneClient,
   PAKISTAN_PROVINCES,
 } from '../utils/format';
+import { apiFetch } from '../utils/staticFallback';
 
 interface CheckoutPageProps {
   items: CartItem[];
@@ -100,7 +101,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
 
   useEffect(() => {
     if (!city) return;
-    fetch('/api/delivery/estimate', {
+    apiFetch('/api/delivery/estimate', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ city, subtotal_after_discount: afterDiscount, items }),
@@ -145,7 +146,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
       setErrorMsg('Enter a valid Pakistani mobile number (03XX-XXXXXXX or +923XX) first.');
       return;
     }
-    const res = await fetch('/api/auth/otp/request', {
+    const res = await apiFetch('/api/auth/otp/request', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ phone, purpose: 'cod_confirm' }),
@@ -161,7 +162,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
 
   const verifyCodOtp = async () => {
     setErrorMsg('');
-    const res = await fetch('/api/auth/otp/verify', {
+    const res = await apiFetch('/api/auth/otp/verify', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ challengeId: codChallengeId, code: codOtpInput }),
@@ -195,7 +196,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
       const headers: Record<string, string> = { 'Content-Type': 'application/json' };
       if (authToken) headers.Authorization = `Bearer ${authToken}`;
 
-      const res = await fetch('/api/orders', {
+      const res = await apiFetch('/api/orders', {
         method: 'POST',
         headers,
         body: JSON.stringify({
@@ -240,7 +241,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
     setGatewayProcessing(true);
     setGatewayStatusMsg('');
     try {
-      const res = await fetch('/api/payments/gateway-process', {
+      const res = await apiFetch('/api/payments/gateway-process', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

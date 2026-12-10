@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { ChevronRight, RotateCcw, SlidersHorizontal, X } from 'lucide-react';
 import type { Category, Product } from '../types';
 import { formatPkr } from '../utils/format';
+import { apiFetch } from '../utils/staticFallback';
 import { ProductCard } from './ProductCard';
 import type { AppRoute } from './Header';
 
@@ -58,7 +59,7 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
     Object.entries(filters).forEach(([k, v]) => {
       if (v) params.set(k, v);
     });
-    fetch(`/api/products?${params.toString()}`)
+    apiFetch(`/api/products?${params.toString()}`)
       .then((r) => r.json())
       .then((data) => {
         if (!active) return;

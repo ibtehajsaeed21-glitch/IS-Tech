@@ -13,6 +13,7 @@ import type {
   UserProfile,
 } from './types';
 import { DEFAULT_STORE_SETTINGS } from '../server/seedData';
+import { apiFetch } from './utils/staticFallback';
 import { Header, type AppRoute } from './components/Header';
 import { MobileBottomNav } from './components/MobileBottomNav';
 import { HomePage } from './components/HomePage';
@@ -106,8 +107,8 @@ export default function App() {
   const loadStorefront = useCallback(async () => {
     try {
       const [sfRes, prRes] = await Promise.all([
-        fetch('/api/storefront'),
-        fetch('/api/products'),
+        apiFetch('/api/storefront'),
+        apiFetch('/api/products'),
       ]);
       if (sfRes.ok) {
         const sf = await sfRes.json();
@@ -127,7 +128,7 @@ export default function App() {
 
   useEffect(() => {
     loadStorefront();
-    fetch('/api/analytics/event', {
+    apiFetch('/api/analytics/event', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ event_type: 'visit' }),
@@ -137,7 +138,7 @@ export default function App() {
   // Persist guest cart or sync logged-in user cart
   useEffect(() => {
     if (authToken) {
-      fetch('/api/cart', {
+      apiFetch('/api/cart', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${authToken}` },
         body: JSON.stringify({ items: cartItems }),
@@ -153,7 +154,7 @@ export default function App() {
 
   const refreshAccount = useCallback(async (tok = authToken) => {
     if (!tok) return;
-    const res = await fetch('/api/auth/me', {
+    const res = await apiFetch('/api/auth/me', {
       headers: { Authorization: `Bearer ${tok}` },
     });
     if (res.ok) {
@@ -168,7 +169,7 @@ export default function App() {
     setAuthToken(token);
     setUser(loggedUser);
     // Merge guest cart into server cart on login (PRD §4.5)
-    const mergeRes = await fetch('/api/cart/merge', {
+    const mergeRes = await apiFetch('/api/cart/merge', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
       body: JSON.stringify({ guest_items: cartItems }),
@@ -187,7 +188,7 @@ export default function App() {
 
   const handleLogout = async () => {
     if (authToken) {
-      await fetch('/api/auth/logout', {
+      await apiFetch('/api/auth/logout', {
         method: 'POST',
         headers: { Authorization: `Bearer ${authToken}` },
       }).catch(() => {});
@@ -262,7 +263,7 @@ export default function App() {
       ];
     });
 
-    fetch('/api/analytics/event', {
+    apiFetch('/api/analytics/event', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ event_type: 'add_to_cart', product_id: product.id }),
@@ -297,7 +298,7 @@ export default function App() {
   const applyCoupon = async (code: string) => {
     const headers: Record<string, string> = { 'Content-Type': 'application/json' };
     if (authToken) headers.Authorization = `Bearer ${authToken}`;
-    const res = await fetch('/api/coupons/validate', {
+    const res = await apiFetch('/api/coupons/validate', {
       method: 'POST',
       headers,
       body: JSON.stringify({ code, items: cartItems }),
@@ -316,7 +317,7 @@ export default function App() {
       navigate('account');
       return;
     }
-    const res = await fetch('/api/wishlist/toggle', {
+    const res = await apiFetch('/api/wishlist/toggle', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${authToken}` },
       body: JSON.stringify({ product_id: productId }),
@@ -344,7 +345,7 @@ export default function App() {
   };
 
   const trackProductView = useCallback((product: Product) => {
-    fetch('/api/analytics/event', {
+    apiFetch('/api/analytics/event', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ event_type: 'product_view', product_id: product.id }),
@@ -465,7 +466,7 @@ export default function App() {
             }}
             onGoToCartPage={() => navigate('cart')}
             onProceedToCheckout={() => {
-              fetch('/api/analytics/event', {
+              apiFetch('/api/analytics/event', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ event_type: 'checkout_started' }),
@@ -588,7 +589,7 @@ export default function App() {
           }}
           onGoToCartPage={() => navigate('cart')}
           onProceedToCheckout={() => {
-            fetch('/api/analytics/event', {
+            apiFetch('/api/analytics/event', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({ event_type: 'checkout_started' }),

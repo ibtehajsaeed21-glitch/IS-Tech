@@ -113,6 +113,9 @@ function signWebhookPayload(payload: string): string {
 
 function validateSafeUrl(url: string): boolean {
   if (!url) return true;
+  if (url.startsWith('/assets/') && !url.includes('..')) {
+    return true;
+  }
   if (url.startsWith('data:image/')) {
     return url.length < 1_500_000;
   }

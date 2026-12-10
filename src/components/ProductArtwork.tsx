@@ -21,22 +21,8 @@ export const ProductArtwork: React.FC<ProductArtworkProps> = ({
   angle = 'studio',
   className = '',
 }) => {
-  const [imgError, setImgError] = useState(false);
-
-  if (imageUrl && !imgError) {
-    return (
-      <div className={`relative w-full h-full bg-[#F4F5F7] flex items-center justify-center overflow-hidden ${className}`}>
-        <img
-          src={imageUrl}
-          alt={alt}
-          referrerPolicy="no-referrer"
-          loading="lazy"
-          onError={() => setImgError(true)}
-          className="w-full h-full object-cover"
-        />
-      </div>
-    );
-  }
+  const [failedUrl, setFailedUrl] = useState<string | null>(null);
+  const isSvgAsset = Boolean(imageUrl && imageUrl.toLowerCase().endsWith('.svg'));
 
   const transformStyle =
     angle === 'detail'
@@ -44,6 +30,25 @@ export const ProductArtwork: React.FC<ProductArtworkProps> = ({
       : angle === 'angle'
         ? 'scale(0.95) rotate(-6deg)'
         : 'scale(1)';
+
+  if (imageUrl && failedUrl !== imageUrl) {
+    const hasBgOverride = /\bbg-/.test(className);
+    return (
+      <div className={`relative w-full h-full flex items-center justify-center overflow-hidden ${hasBgOverride ? '' : 'bg-[#F4F5F7]'} ${className}`}>
+        <img
+          src={imageUrl}
+          alt={alt}
+          referrerPolicy="no-referrer"
+          loading="lazy"
+          onError={() => setFailedUrl(imageUrl)}
+          style={{ transform: transformStyle }}
+          className={`w-full h-full transition-transform duration-300 ${
+            isSvgAsset ? 'object-contain' : 'object-cover'
+          }`}
+        />
+      </div>
+    );
+  }
 
   return (
     <div

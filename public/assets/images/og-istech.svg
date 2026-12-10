@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1200" y2="630" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0F172A"/>
+      <stop offset="100%" stop-color="#1E293B"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="78%" cy="48%" r="42%">
+      <stop offset="0%" stop-color="#2563EB" stop-opacity="0.32"/>
+      <stop offset="100%" stop-color="#2563EB" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="1200" height="630" fill="url(#bg)"/>
+  <rect width="1200" height="630" fill="url(#glow)"/>
+  <rect x="72" y="72" width="56" height="56" rx="14" fill="#2563EB"/>
+  <rect x="85" y="88" width="7" height="24" rx="2" fill="#FFFFFF"/>
+  <path d="M97 92C97 89.2 99.2 88 102.4 88H112V93.2H103C102.2 93.2 101.8 93.6 101.8 94.2C101.8 94.9 102.4 95.3 103.8 95.7L108 97C111.5 98 113.2 100 113.2 103.5C113.2 108.4 109.9 112 104.5 112H96.5V106.7H104.2C106.2 106.7 107.4 105.8 107.4 104.3C107.4 103.1 106.6 102.4 104.9 101.9L100.8 100.7C98 99.8 97 97.6 97 94.1V92Z" fill="#FFFFFF"/>
+  <text x="148" y="110" fill="#FFFFFF" font-family="system-ui, sans-serif" font-size="32" font-weight="800">IS Tech</text>
+  <text x="72" y="210" fill="#60A5FA" font-family="system-ui, sans-serif" font-size="18" font-weight="700" letter-spacing="2">PAKISTAN TECH ACCESSORY STORE</text>
+  <text x="72" y="278" fill="#FFFFFF" font-family="system-ui, sans-serif" font-size="54" font-weight="800">Precision Gear for Work,</text>
+  <text x="72" y="344" fill="#FFFFFF" font-family="system-ui, sans-serif" font-size="54" font-weight="800">Play &amp; Creators.</text>
+  <text x="72" y="408" fill="#94A3B8" font-family="system-ui, sans-serif" font-size="24">100% Genuine Peripherals · Cash on Delivery · Nationwide TCS &amp; Leopards</text>
+  <rect x="72" y="476" width="230" height="52" rx="12" fill="#2563EB"/>
+  <text x="187" y="509" text-anchor="middle" fill="#FFFFFF" font-family="system-ui, sans-serif" font-size="20" font-weight="700">Shop in PKR →</text>
+  <!-- Hardware silhouette right -->
+  <g transform="translate(760, 120)">
+    <rect x="30" y="60" width="300" height="210" rx="22" fill="#090D16" stroke="#334155" stroke-width="3"/>
+    <rect x="52" y="84" width="256" height="162" rx="12" fill="#111827"/>
+    <rect x="72" y="106" width="90" height="54" rx="10" fill="#1E293B" stroke="#3B82F6" stroke-width="2"/>
+    <text x="117" y="140" text-anchor="middle" fill="#60A5FA" font-family="monospace" font-size="24" font-weight="700">65W</text>
+    <rect x="180" y="106" width="108" height="18" rx="6" fill="#334155"/>
+    <rect x="180" y="134" width="76" height="12" rx="4" fill="#1E293B"/>
+    <rect x="72" y="182" width="216" height="44" rx="10" fill="#1E293B"/>
+    <circle cx="110" cy="204" r="10" fill="#3B82F6"/>
+    <rect x="134" y="198" width="132" height="12" rx="6" fill="#475569"/>
+  </g>
+</svg>

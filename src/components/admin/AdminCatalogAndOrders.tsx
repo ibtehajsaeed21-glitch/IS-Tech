@@ -30,6 +30,7 @@ import {
   getStatusBadgeClasses,
   getStatusLabel,
 } from '../../utils/format';
+import { apiFetch } from '../../utils/staticFallback';
 import { InvoiceModal } from '../OrderConfirmationAndTracking';
 
 interface ProductsManagerProps {
@@ -73,7 +74,7 @@ export const ProductsManager: React.FC<ProductsManagerProps> = ({
     if (!editing) return;
     const url = isNew ? '/api/admin/products' : `/api/admin/products/${editing.id}`;
     const method = isNew ? 'POST' : 'PATCH';
-    const res = await fetch(url, {
+    const res = await apiFetch(url, {
       method,
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${authToken}` },
       body: JSON.stringify(editing),
@@ -86,7 +87,7 @@ export const ProductsManager: React.FC<ProductsManagerProps> = ({
 
   const handleBulk = async (action: string, value: unknown) => {
     if (selectedIds.length === 0) return;
-    await fetch('/api/admin/products/bulk', {
+    await apiFetch('/api/admin/products/bulk', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${authToken}` },
       body: JSON.stringify({ ids: selectedIds, action, value }),
@@ -273,7 +274,7 @@ export const ProductsManager: React.FC<ProductsManagerProps> = ({
                         <button
                           type="button"
                           onClick={async () => {
-                            await fetch(`/api/admin/products/${p.id}/duplicate`, {
+                            await apiFetch(`/api/admin/products/${p.id}/duplicate`, {
                               method: 'POST',
                               headers: { Authorization: `Bearer ${authToken}` },
                             });
@@ -287,7 +288,7 @@ export const ProductsManager: React.FC<ProductsManagerProps> = ({
                         <button
                           type="button"
                           onClick={async () => {
-                            await fetch(`/api/admin/products/${p.id}`, {
+                            await apiFetch(`/api/admin/products/${p.id}`, {
                               method: 'DELETE',
                               headers: { Authorization: `Bearer ${authToken}` },
                             });
@@ -330,7 +331,7 @@ export const ProductsManager: React.FC<ProductsManagerProps> = ({
                       <button
                         type="button"
                         onClick={async () => {
-                          await fetch(`/api/admin/categories/${cat.id}`, {
+                          await apiFetch(`/api/admin/categories/${cat.id}`, {
                             method: 'PATCH',
                             headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${authToken}` },
                             body: JSON.stringify({ is_visible: !cat.is_visible }),
@@ -351,7 +352,7 @@ export const ProductsManager: React.FC<ProductsManagerProps> = ({
           <form
             onSubmit={async (e) => {
               e.preventDefault();
-              await fetch('/api/admin/categories', {
+              await apiFetch('/api/admin/categories', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${authToken}` },
                 body: JSON.stringify({
@@ -394,7 +395,7 @@ export const ProductsManager: React.FC<ProductsManagerProps> = ({
                   <button
                     type="button"
                     onClick={async () => {
-                      await fetch(`/api/admin/reviews/${rev.id}`, {
+                      await apiFetch(`/api/admin/reviews/${rev.id}`, {
                         method: 'PATCH',
                         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${authToken}` },
                         body: JSON.stringify({ admin_reply: replyText[rev.id] ?? rev.admin_reply }),
@@ -411,7 +412,7 @@ export const ProductsManager: React.FC<ProductsManagerProps> = ({
                 <button
                   type="button"
                   onClick={async () => {
-                    await fetch(`/api/admin/reviews/${rev.id}`, {
+                    await apiFetch(`/api/admin/reviews/${rev.id}`, {
                       method: 'PATCH',
                       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${authToken}` },
                       body: JSON.stringify({ status: rev.status === 'approved' ? 'hidden' : 'approved' }),
@@ -571,7 +572,7 @@ export const InventoryManager: React.FC<{
         <form
           onSubmit={async (e) => {
             e.preventDefault();
-            await fetch('/api/admin/inventory/adjust', {
+            await apiFetch('/api/admin/inventory/adjust', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${authToken}` },
               body: JSON.stringify({ product_id: adjProdId, delta: adjDelta, reason: adjReason }),
@@ -645,7 +646,7 @@ export const OrdersManager: React.FC<{
   });
 
   const updateOrder = async (orderId: string, body: Record<string, unknown>) => {
-    const res = await fetch(`/api/admin/orders/${orderId}`, {
+    const res = await apiFetch(`/api/admin/orders/${orderId}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${authToken}` },
       body: JSON.stringify(body),
@@ -882,7 +883,7 @@ export const OrdersManager: React.FC<{
                 <button
                   type="button"
                   onClick={async () => {
-                    const res = await fetch(`/api/admin/orders/${selectedOrder.id}/refund`, {
+                    const res = await apiFetch(`/api/admin/orders/${selectedOrder.id}/refund`, {
                       method: 'POST',
                       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${authToken}` },
                       body: JSON.stringify({ amount_pkr: refundAmt, reason: 'Admin refund' }),
@@ -955,7 +956,7 @@ export const ReturnsAndCustomersManager: React.FC<{
                 <button
                   type="button"
                   onClick={async () => {
-                    await fetch(`/api/admin/returns/${r.id}`, {
+                    await apiFetch(`/api/admin/returns/${r.id}`, {
                       method: 'PATCH',
                       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${authToken}` },
                       body: JSON.stringify({ status: 'approved', restocked: true }),
@@ -969,7 +970,7 @@ export const ReturnsAndCustomersManager: React.FC<{
                 <button
                   type="button"
                   onClick={async () => {
-                    await fetch(`/api/admin/returns/${r.id}`, {
+                    await apiFetch(`/api/admin/returns/${r.id}`, {
                       method: 'PATCH',
                       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${authToken}` },
                       body: JSON.stringify({ status: 'rejected', restocked: false }),
@@ -1027,7 +1028,7 @@ export const ReturnsAndCustomersManager: React.FC<{
                     <button
                       type="button"
                       onClick={async () => {
-                        await fetch(`/api/admin/customers/${c.id}`, {
+                        await apiFetch(`/api/admin/customers/${c.id}`, {
                           method: 'PATCH',
                           headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${authToken}` },
                           body: JSON.stringify({ is_cod_flagged: !c.is_cod_flagged }),
@@ -1041,7 +1042,7 @@ export const ReturnsAndCustomersManager: React.FC<{
                     <button
                       type="button"
                       onClick={async () => {
-                        await fetch(`/api/admin/customers/${c.id}`, {
+                        await apiFetch(`/api/admin/customers/${c.id}`, {
                           method: 'PATCH',
                           headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${authToken}` },
                           body: JSON.stringify({ is_blocked: !c.is_blocked }),
