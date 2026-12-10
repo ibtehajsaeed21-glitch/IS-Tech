@@ -15,7 +15,7 @@ import {
 } from 'lucide-react';
 import type { DeliveryZone, Product, ProductVariant, Review } from '../types';
 import { formatPkr, formatShortDate } from '../utils/format';
-import { apiFetch } from '../utils/staticFallback';
+import { apiFetch, readApiError } from '../utils/staticFallback';
 import { ProductArtwork } from './ProductArtwork';
 import { ProductCard } from './ProductCard';
 import type { AppRoute } from './Header';
@@ -56,6 +56,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
   const [related, setRelated] = useState<Product[]>([]);
   const [fbt, setFbt] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
   const [selectedVariantId, setSelectedVariantId] = useState('');
   const [qty, setQty] = useState(1);
   const [activeAngle, setActiveAngle] = useState<'studio' | 'detail' | 'angle'>('studio');
@@ -83,8 +84,15 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
   useEffect(() => {
     let active = true;
     setLoading(true);
+    setLoadError('');
     apiFetch(`/api/products/${encodeURIComponent(slug)}`)
-      .then((r) => (r.ok ? r.json() : null))
+      .then(async (r) => {
+        if (r.status === 404) return null;
+        if (!r.ok) {
+          throw new Error(await readApiError(r, 'Could not load product details.'));
+        }
+        return r.json();
+      })
       .then((data) => {
         if (!active || !data?.product) return;
         setProduct(data.product);
@@ -94,6 +102,9 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
         setSelectedVariantId(data.product.variants?.[0]?.id || '');
         setQty(1);
         onTrackView(data.product);
+      })
+      .catch((err) => {
+        if (active) setLoadError(err instanceof Error ? err.message : 'Failed to load product.');
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -137,7 +148,10 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
   if (!product) {
     return (
       <div className="max-w-[1280px] mx-auto px-4 sm:px-6 py-16 text-center">
-        <h1 className="font-display text-2xl font-bold text-slate-900">Product not found</h1>
+        <h1 className="font-display text-2xl font-bold text-slate-900">
+          {loadError ? 'Unable to load product' : 'Product not found'}
+        </h1>
+        {loadError && <p className="mt-2 text-sm text-red-600">{loadError}</p>}
         <button
           type="button"
           onClick={() => onNavigate('catalog', { category: 'all' })}

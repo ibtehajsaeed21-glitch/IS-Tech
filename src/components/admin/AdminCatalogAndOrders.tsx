@@ -30,7 +30,7 @@ import {
   getStatusBadgeClasses,
   getStatusLabel,
 } from '../../utils/format';
-import { apiFetch } from '../../utils/staticFallback';
+import { apiFetch, readApiError } from '../../utils/staticFallback';
 import { InvoiceModal } from '../OrderConfirmationAndTracking';
 
 interface ProductsManagerProps {
@@ -53,6 +53,9 @@ export const ProductsManager: React.FC<ProductsManagerProps> = ({
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [editing, setEditing] = useState<Partial<Product> | null>(null);
   const [isNew, setIsNew] = useState(false);
+  const [savingProduct, setSavingProduct] = useState(false);
+  const [busyProductId, setBusyProductId] = useState('');
+  const [productError, setProductError] = useState('');
 
   // Category form
   const [catName, setCatName] = useState('');
@@ -71,29 +74,48 @@ export const ProductsManager: React.FC<ProductsManagerProps> = ({
 
   const handleSaveProduct = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!editing) return;
-    const url = isNew ? '/api/admin/products' : `/api/admin/products/${editing.id}`;
-    const method = isNew ? 'POST' : 'PATCH';
-    const res = await apiFetch(url, {
-      method,
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${authToken}` },
-      body: JSON.stringify(editing),
-    });
-    if (res.ok) {
+    if (!editing || savingProduct) return;
+    setSavingProduct(true);
+    setProductError('');
+    try {
+      const url = isNew ? '/api/admin/products' : `/api/admin/products/${editing.id}`;
+      const method = isNew ? 'POST' : 'PATCH';
+      const res = await apiFetch(url, {
+        method,
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${authToken}` },
+        body: JSON.stringify(editing),
+      });
+      if (!res.ok) {
+        setProductError(await readApiError(res, 'Could not save product to Google Sheets.'));
+        return;
+      }
       setEditing(null);
       onReload();
+    } catch {
+      setProductError('Network error saving product.');
+    } finally {
+      setSavingProduct(false);
     }
   };
 
   const handleBulk = async (action: string, value: unknown) => {
     if (selectedIds.length === 0) return;
-    await apiFetch('/api/admin/products/bulk', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${authToken}` },
-      body: JSON.stringify({ ids: selectedIds, action, value }),
-    });
-    setSelectedIds([]);
-    onReload();
+    setProductError('');
+    try {
+      const res = await apiFetch('/api/admin/products/bulk', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${authToken}` },
+        body: JSON.stringify({ ids: selectedIds, action, value }),
+      });
+      if (!res.ok) {
+        setProductError(await readApiError(res, 'Bulk update failed.'));
+        return;
+      }
+      setSelectedIds([]);
+      onReload();
+    } catch {
+      setProductError('Network error during bulk action.');
+    }
   };
 
   return (
@@ -205,6 +227,12 @@ export const ProductsManager: React.FC<ProductsManagerProps> = ({
             )}
           </div>
 
+          {productError && (
+            <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-xs text-red-700 font-medium">
+              {productError}
+            </div>
+          )}
+
           <div className="bg-white border border-zinc-200 rounded-xl overflow-x-auto">
             <table className="w-full text-xs text-left">
               <thead className="bg-zinc-50 border-b border-zinc-200 text-slate-500">
@@ -273,29 +301,51 @@ export const ProductsManager: React.FC<ProductsManagerProps> = ({
                         </button>
                         <button
                           type="button"
+                          disabled={busyProductId === p.id}
                           onClick={async () => {
-                            await apiFetch(`/api/admin/products/${p.id}/duplicate`, {
-                              method: 'POST',
-                              headers: { Authorization: `Bearer ${authToken}` },
-                            });
-                            onReload();
+                            setBusyProductId(p.id);
+                            setProductError('');
+                            try {
+                              const res = await apiFetch(`/api/admin/products/${p.id}/duplicate`, {
+                                method: 'POST',
+                                headers: { Authorization: `Bearer ${authToken}` },
+                              });
+                              if (!res.ok) {
+                                setProductError(await readApiError(res, 'Could not duplicate product.'));
+                                return;
+                              }
+                              onReload();
+                            } finally {
+                              setBusyProductId('');
+                            }
                           }}
                           title="Duplicate"
-                          className="p-1.5 rounded hover:bg-zinc-100 text-slate-600"
+                          className="p-1.5 rounded hover:bg-zinc-100 text-slate-600 disabled:opacity-40"
                         >
                           <Copy className="w-3.5 h-3.5" />
                         </button>
                         <button
                           type="button"
+                          disabled={busyProductId === p.id}
                           onClick={async () => {
-                            await apiFetch(`/api/admin/products/${p.id}`, {
-                              method: 'DELETE',
-                              headers: { Authorization: `Bearer ${authToken}` },
-                            });
-                            onReload();
+                            setBusyProductId(p.id);
+                            setProductError('');
+                            try {
+                              const res = await apiFetch(`/api/admin/products/${p.id}`, {
+                                method: 'DELETE',
+                                headers: { Authorization: `Bearer ${authToken}` },
+                              });
+                              if (!res.ok) {
+                                setProductError(await readApiError(res, 'Could not delete product.'));
+                                return;
+                              }
+                              onReload();
+                            } finally {
+                              setBusyProductId('');
+                            }
                           }}
                           title="Delete"
-                          className="p-1.5 rounded hover:bg-red-50 text-red-600"
+                          className="p-1.5 rounded hover:bg-red-50 text-red-600 disabled:opacity-40"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
@@ -508,9 +558,16 @@ export const ProductsManager: React.FC<ProductsManagerProps> = ({
                 />
               </div>
             </div>
+            {productError && (
+              <div className="p-2.5 rounded-lg bg-red-50 border border-red-200 text-xs text-red-700 font-medium">
+                {productError}
+              </div>
+            )}
             <div className="flex justify-end gap-2 pt-3 border-t border-zinc-200">
-              <button type="button" onClick={() => setEditing(null)} className="px-4 py-2 rounded-lg border border-zinc-200 text-xs font-semibold">Cancel</button>
-              <button type="submit" className="px-4 py-2 rounded-lg bg-blue-600 text-white text-xs font-semibold">Save Product</button>
+              <button type="button" onClick={() => setEditing(null)} disabled={savingProduct} className="px-4 py-2 rounded-lg border border-zinc-200 text-xs font-semibold">Cancel</button>
+              <button type="submit" disabled={savingProduct} className="px-4 py-2 rounded-lg bg-blue-600 text-white text-xs font-semibold disabled:opacity-50">
+                {savingProduct ? 'Saving...' : 'Save Product'}
+              </button>
             </div>
           </form>
         </div>

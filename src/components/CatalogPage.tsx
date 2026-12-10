@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { ChevronRight, RotateCcw, SlidersHorizontal, X } from 'lucide-react';
 import type { Category, Product } from '../types';
 import { formatPkr } from '../utils/format';
-import { apiFetch } from '../utils/staticFallback';
+import { apiFetch, readApiError } from '../utils/staticFallback';
 import { ProductCard } from './ProductCard';
 import type { AppRoute } from './Header';
 
@@ -49,23 +49,35 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
   const [products, setProducts] = useState<Product[]>([]);
   const [brands, setBrands] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
+  const [reloadTick, setReloadTick] = useState(0);
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   const [visibleCount, setVisibleCount] = useState(12);
 
   useEffect(() => {
     let active = true;
     setLoading(true);
+    setLoadError('');
     const params = new URLSearchParams();
     Object.entries(filters).forEach(([k, v]) => {
       if (v) params.set(k, v);
     });
     apiFetch(`/api/products?${params.toString()}`)
-      .then((r) => r.json())
+      .then(async (r) => {
+        if (!r.ok) {
+          throw new Error(await readApiError(r, 'Could not load products from server.'));
+        }
+        return r.json();
+      })
       .then((data) => {
         if (!active) return;
         setProducts(data.products || []);
         setBrands(data.available_brands || []);
         setVisibleCount(12);
+      })
+      .catch((err) => {
+        if (!active) return;
+        setLoadError(err instanceof Error ? err.message : 'Failed to load products.');
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -73,7 +85,7 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
     return () => {
       active = false;
     };
-  }, [filters]);
+  }, [filters, reloadTick]);
 
   const activeCategory = categories.find((c) => c.id === filters.category);
 
@@ -468,6 +480,18 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
                   <div className="mt-2 h-4 w-1/3 bg-zinc-100 rounded" />
                 </div>
               ))}
+            </div>
+          ) : loadError ? (
+            <div className="bg-white border border-red-200 rounded-xl p-10 text-center">
+              <h2 className="font-display text-lg font-bold text-slate-900">Unable to load products</h2>
+              <p className="mt-1.5 text-sm text-red-600 max-w-md mx-auto">{loadError}</p>
+              <button
+                type="button"
+                onClick={() => setReloadTick((n) => n + 1)}
+                className="mt-5 px-4 py-2 rounded-lg bg-blue-600 text-white text-xs font-semibold"
+              >
+                Retry
+              </button>
             </div>
           ) : products.length === 0 ? (
             <div className="bg-white border border-zinc-200 rounded-xl p-10 text-center">

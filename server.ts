@@ -3,38 +3,47 @@ import express from 'express';
 import fs from 'node:fs';
 import path from 'node:path';
 import { createServer as createViteServer } from 'vite';
-import { db, initDatabase } from './server/db.ts';
-import { registerApiRoutes } from './server/routes.ts';
+import { createApiApp } from './server/appFactory.ts';
+import { hasValidSheetsCredentials, isSheetsEnvConfigured, SheetsStore } from './server/sheetsStore.ts';
+import type { DataStore } from './server/store.ts';
+
+let activeStore: DataStore | null = null;
+let storePromise: Promise<DataStore> | null = null;
+
+async function resolveLocalStore(): Promise<DataStore> {
+  if (activeStore) return activeStore;
+  if (storePromise) return storePromise;
+
+  storePromise = (async () => {
+    if (hasValidSheetsCredentials()) {
+      try {
+        const sheetsStore = new SheetsStore();
+        await sheetsStore.init();
+        activeStore = sheetsStore;
+        console.log('[IS Tech] Connected to Google Sheets database.');
+        return activeStore;
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err);
+        console.warn(`[IS Tech] Google Sheets connection failed during server startup (${msg}); falling back to local SQLite dev database.`);
+      }
+    } else if (isSheetsEnvConfigured()) {
+      console.warn('[IS Tech] GOOGLE_SERVICE_ACCOUNT_JSON is incomplete (missing client_email or private_key); falling back to local SQLite dev database.');
+    }
+
+    const { SqliteStore } = await import('./server/sqliteStore.ts');
+    const sqliteStore = new SqliteStore();
+    await sqliteStore.init();
+    activeStore = sqliteStore;
+    console.log('[IS Tech] Running local SQLite dev database.');
+    return activeStore;
+  })();
+
+  return storePromise;
+}
 
 async function startServer() {
-  initDatabase();
-
-  const app = express();
-  app.set('trust proxy', 1);
-  app.use(express.json({ limit: '2mb' }));
-
-  // XML Sitemap for SEO (PRD §10)
-  app.get('/sitemap.xml', (req, res) => {
-    const baseUrl = process.env.APP_URL || `${req.protocol}://${req.get('host')}`;
-    const products = db.prepare("SELECT slug, created_at FROM products WHERE visibility = 'published'").all();
-    const categories = db.prepare('SELECT slug FROM categories WHERE is_visible = 1').all();
-
-    const urls = [
-      `${baseUrl}/`,
-      `${baseUrl}/catalog`,
-      `${baseUrl}/track`,
-      ...categories.map((c) => `${baseUrl}/category/${c.slug}`),
-      ...products.map((p) => `${baseUrl}/product/${p.slug}`),
-    ];
-
-    const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls
-      .map((u) => `  <url><loc>${u}</loc></url>`)
-      .join('\n')}\n</urlset>`;
-
-    res.type('application/xml').send(xml);
-  });
-
-  registerApiRoutes(app);
+  const app = createApiApp(() => resolveLocalStore());
+  await resolveLocalStore();
 
   const isProd = process.env.NODE_ENV === 'production';
   const distPath = path.resolve(process.cwd(), 'dist');

@@ -13,7 +13,7 @@ import type {
   UserProfile,
 } from './types';
 import { DEFAULT_STORE_SETTINGS } from '../server/seedData';
-import { apiFetch } from './utils/staticFallback';
+import { apiFetch, readApiError } from './utils/staticFallback';
 import { Header, type AppRoute } from './components/Header';
 import { MobileBottomNav } from './components/MobileBottomNav';
 import { HomePage } from './components/HomePage';
@@ -51,6 +51,7 @@ export default function App() {
   const [deliveryZones, setDeliveryZones] = useState<DeliveryZone[]>([]);
   const [featuredReviews, setFeaturedReviews] = useState<Review[]>([]);
   const [loadingStore, setLoadingStore] = useState(true);
+  const [storeError, setStoreError] = useState('');
 
   // Customer Session (Bearer token kept strictly in React memory)
   const [authToken, setAuthToken] = useState<string | null>(null);
@@ -105,22 +106,32 @@ export default function App() {
   };
 
   const loadStorefront = useCallback(async () => {
+    setLoadingStore(true);
+    setStoreError('');
     try {
       const [sfRes, prRes] = await Promise.all([
         apiFetch('/api/storefront'),
         apiFetch('/api/products'),
       ]);
-      if (sfRes.ok) {
+      if (!sfRes.ok) {
+        const msg = await readApiError(sfRes, 'Unable to load store configuration.');
+        setStoreError(msg);
+      } else {
         const sf = await sfRes.json();
         setCategories(sf.categories || []);
         if (sf.settings) setSettings(sf.settings);
         setDeliveryZones(sf.delivery_zones || []);
         setFeaturedReviews(sf.featured_reviews || []);
       }
-      if (prRes.ok) {
+      if (!prRes.ok) {
+        const msg = await readApiError(prRes, 'Unable to load products from database.');
+        setStoreError((prev) => prev || msg);
+      } else {
         const pr = await prRes.json();
         setProducts(pr.products || []);
       }
+    } catch {
+      setStoreError('Could not reach the store server. Please check your connection and try again.');
     } finally {
       setLoadingStore(false);
     }
@@ -394,6 +405,20 @@ export default function App() {
               {Array.from({ length: 6 }).map((_, i) => (
                 <div key={i} className="h-24 bg-zinc-200 rounded-xl" />
               ))}
+            </div>
+          </div>
+        ) : route === 'home' && storeError && products.length === 0 ? (
+          <div className="max-w-[1280px] mx-auto px-4 sm:px-6 py-16">
+            <div className="bg-white border border-red-200 rounded-2xl p-8 text-center max-w-lg mx-auto shadow-xs">
+              <h2 className="font-display text-lg font-bold text-slate-900">Unable to load IS Tech catalog</h2>
+              <p className="mt-2 text-sm text-red-600">{storeError}</p>
+              <button
+                type="button"
+                onClick={loadStorefront}
+                className="mt-5 px-5 py-2.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold"
+              >
+                Retry Connection
+              </button>
             </div>
           </div>
         ) : route === 'home' ? (

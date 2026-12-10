@@ -34,7 +34,7 @@ import type {
   UserRole,
 } from '../../types';
 import { downloadCsv, formatDateTime, formatPkr } from '../../utils/format';
-import { apiFetch } from '../../utils/staticFallback';
+import { apiFetch, readApiError } from '../../utils/staticFallback';
 import {
   InventoryManager,
   OrdersManager,
@@ -111,6 +111,9 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
   const [loginEmail, setLoginEmail] = useState('owner@istech.pk');
   const [loginPassword, setLoginPassword] = useState('');
   const [authError, setAuthError] = useState('');
+  const [authSubmitting, setAuthSubmitting] = useState(false);
+  const [loadingData, setLoadingData] = useState(false);
+  const [dataError, setDataError] = useState('');
 
   const [section, setSection] = useState<AdminSection>('overview');
   const [trendPeriod, setTrendPeriod] = useState<'daily' | 'weekly' | 'monthly'>('daily');
@@ -161,46 +164,59 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
 
   const loadAllAdminData = async (tok = adminToken, period = trendPeriod) => {
     if (!tok) return;
+    setLoadingData(true);
+    setDataError('');
     const h = { Authorization: `Bearer ${tok}` };
 
     const safeFetch = async (url: string) => {
       const r = await apiFetch(url, { headers: h });
-      return r.ok ? r.json() : null;
+      if (!r.ok) {
+        const msg = await readApiError(r, 'Could not load admin data.');
+        setDataError((prev) => prev || msg);
+        return null;
+      }
+      return r.json();
     };
 
-    const [ov, pr, ct, rv, iv, or, rt, cu, cp, fn, st] = await Promise.all([
-      safeFetch(`/api/admin/overview?period=${period}`),
-      safeFetch('/api/admin/products'),
-      safeFetch('/api/admin/categories'),
-      safeFetch('/api/admin/reviews'),
-      safeFetch('/api/admin/inventory/history'),
-      safeFetch('/api/admin/orders'),
-      safeFetch('/api/admin/returns'),
-      safeFetch('/api/admin/customers'),
-      safeFetch('/api/admin/coupons'),
-      safeFetch('/api/admin/finance'),
-      safeFetch('/api/admin/settings'),
-    ]);
+    try {
+      const [ov, pr, ct, rv, iv, or, rt, cu, cp, fn, st] = await Promise.all([
+        safeFetch(`/api/admin/overview?period=${period}`),
+        safeFetch('/api/admin/products'),
+        safeFetch('/api/admin/categories'),
+        safeFetch('/api/admin/reviews'),
+        safeFetch('/api/admin/inventory/history'),
+        safeFetch('/api/admin/orders'),
+        safeFetch('/api/admin/returns'),
+        safeFetch('/api/admin/customers'),
+        safeFetch('/api/admin/coupons'),
+        safeFetch('/api/admin/finance'),
+        safeFetch('/api/admin/settings'),
+      ]);
 
-    if (ov) setOverview(ov);
-    if (pr) setProducts(pr.products || []);
-    if (ct) setCategories(ct.categories || []);
-    if (rv) setReviews(rv.reviews || []);
-    if (iv) setStockHistory(iv.history || []);
-    if (or) setOrders(or.orders || []);
-    if (rt) setReturns(rt.returns || []);
-    if (cu) setCustomers(cu.customers || []);
-    if (cp) setCoupons(cp.coupons || []);
-    if (fn) {
-      setTransactions(fn.transactions || []);
-      setCodSettlements(fn.cod_settlements || []);
-    }
-    if (st) {
-      setSettings(st.settings);
-      setZones(st.zones || []);
-      setStaffList(st.staff || []);
-      setAuditLogs(st.audit_logs || []);
-      setNotifications(st.notifications || []);
+      if (ov) setOverview(ov);
+      if (pr) setProducts(pr.products || []);
+      if (ct) setCategories(ct.categories || []);
+      if (rv) setReviews(rv.reviews || []);
+      if (iv) setStockHistory(iv.history || []);
+      if (or) setOrders(or.orders || []);
+      if (rt) setReturns(rt.returns || []);
+      if (cu) setCustomers(cu.customers || []);
+      if (cp) setCoupons(cp.coupons || []);
+      if (fn) {
+        setTransactions(fn.transactions || []);
+        setCodSettlements(fn.cod_settlements || []);
+      }
+      if (st) {
+        setSettings(st.settings);
+        setZones(st.zones || []);
+        setStaffList(st.staff || []);
+        setAuditLogs(st.audit_logs || []);
+        setNotifications(st.notifications || []);
+      }
+    } catch {
+      setDataError('Network error loading dashboard data.');
+    } finally {
+      setLoadingData(false);
     }
   };
 
@@ -210,37 +226,53 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
 
   const handleBootstrap = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (authSubmitting) return;
     setAuthError('');
-    const res = await apiFetch('/api/admin/bootstrap', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ name: claimName, email: claimEmail, password: claimPassword }),
-    });
-    const data = await res.json();
-    if (!res.ok) {
-      setAuthError(data.error || 'Could not claim owner account.');
-      return;
+    setAuthSubmitting(true);
+    try {
+      const res = await apiFetch('/api/admin/bootstrap', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: claimName, email: claimEmail, password: claimPassword }),
+      });
+      if (!res.ok) {
+        setAuthError(await readApiError(res, 'Could not claim owner account.'));
+        return;
+      }
+      const data = await res.json();
+      setAdminToken(data.token);
+      setAdminUser(data.user);
+      setAuthStatus({ envPasscodeConfigured: false, ownerClaimed: true });
+    } catch {
+      setAuthError('Network error initializing owner dashboard.');
+    } finally {
+      setAuthSubmitting(false);
     }
-    setAdminToken(data.token);
-    setAdminUser(data.user);
-    setAuthStatus({ envPasscodeConfigured: false, ownerClaimed: true });
   };
 
   const handleAdminLogin = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (authSubmitting) return;
     setAuthError('');
-    const res = await apiFetch('/api/admin/login', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: loginEmail, password: loginPassword }),
-    });
-    const data = await res.json();
-    if (!res.ok) {
-      setAuthError(data.error || 'Invalid credentials.');
-      return;
+    setAuthSubmitting(true);
+    try {
+      const res = await apiFetch('/api/admin/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: loginEmail, password: loginPassword }),
+      });
+      if (!res.ok) {
+        setAuthError(await readApiError(res, 'Invalid credentials.'));
+        return;
+      }
+      const data = await res.json();
+      setAdminToken(data.token);
+      setAdminUser(data.user);
+    } catch {
+      setAuthError('Network error signing in.');
+    } finally {
+      setAuthSubmitting(false);
     }
-    setAdminToken(data.token);
-    setAdminUser(data.user);
   };
 
   if (!adminToken || !adminUser) {
@@ -303,9 +335,10 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
               {authError && <p className="text-xs text-red-600">{authError}</p>}
               <button
                 type="submit"
-                className="w-full py-2.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold"
+                disabled={authSubmitting}
+                className="w-full py-2.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold disabled:opacity-50"
               >
-                Initialize Owner Dashboard
+                {authSubmitting ? 'Initializing...' : 'Initialize Owner Dashboard'}
               </button>
             </form>
           ) : (
@@ -339,9 +372,10 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
               {authError && <p className="text-xs text-red-600">{authError}</p>}
               <button
                 type="submit"
-                className="w-full py-2.5 rounded-lg bg-slate-900 hover:bg-blue-600 text-white text-sm font-semibold transition-colors"
+                disabled={authSubmitting}
+                className="w-full py-2.5 rounded-lg bg-slate-900 hover:bg-blue-600 text-white text-sm font-semibold transition-colors disabled:opacity-50"
               >
-                Access Dashboard
+                {authSubmitting ? 'Signing in...' : 'Access Dashboard'}
               </button>
             </form>
           )}
@@ -452,14 +486,27 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
           </div>
           <button
             type="button"
+            disabled={loadingData}
             onClick={() => loadAllAdminData()}
-            className="px-3 py-1.5 rounded-lg border border-zinc-200 text-xs font-semibold text-slate-700 hover:bg-zinc-50"
+            className="px-3 py-1.5 rounded-lg border border-zinc-200 text-xs font-semibold text-slate-700 hover:bg-zinc-50 disabled:opacity-50"
           >
-            Refresh Data
+            {loadingData ? 'Syncing...' : 'Refresh Data'}
           </button>
         </header>
 
         <div className="p-5 sm:p-8 space-y-6 max-w-[1280px] w-full">
+          {dataError && (
+            <div className="p-3.5 rounded-xl bg-red-50 border border-red-200 text-xs text-red-700 font-medium flex items-center justify-between gap-3">
+              <span>{dataError}</span>
+              <button
+                type="button"
+                onClick={() => loadAllAdminData()}
+                className="px-3 py-1 rounded bg-red-600 text-white font-semibold shrink-0"
+              >
+                Retry
+              </button>
+            </div>
+          )}
           {section === 'overview' && overview && (
             <div className="space-y-6">
               {/* Today's Snapshot KPIs */}
