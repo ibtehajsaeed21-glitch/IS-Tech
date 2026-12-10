@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { ChevronRight, RotateCcw, SlidersHorizontal, X } from 'lucide-react';
 import type { Category, Product } from '../types';
 import { formatPkr } from '../utils/format';
-import { apiFetch, readApiError } from '../utils/staticFallback';
+import { apiFetch, readApiError, readApiJson } from '../utils/staticFallback';
 import { ProductCard } from './ProductCard';
 import type { AppRoute } from './Header';
 
@@ -67,7 +67,10 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
         if (!r.ok) {
           throw new Error(await readApiError(r, 'Could not load products from server.'));
         }
-        return r.json();
+        return readApiJson<{ products?: Product[]; available_brands?: string[] }>(
+          r,
+          'Could not parse products response.'
+        );
       })
       .then((data) => {
         if (!active) return;

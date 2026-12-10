@@ -15,7 +15,7 @@ import {
 } from 'lucide-react';
 import type { DeliveryZone, Product, ProductVariant, Review } from '../types';
 import { formatPkr, formatShortDate } from '../utils/format';
-import { apiFetch, readApiError } from '../utils/staticFallback';
+import { apiFetch, readApiError, readApiJson } from '../utils/staticFallback';
 import { ProductArtwork } from './ProductArtwork';
 import { ProductCard } from './ProductCard';
 import type { AppRoute } from './Header';
@@ -91,7 +91,12 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
         if (!r.ok) {
           throw new Error(await readApiError(r, 'Could not load product details.'));
         }
-        return r.json();
+        return readApiJson<{
+          product?: Product;
+          reviews?: Review[];
+          related?: Product[];
+          frequently_bought_together?: Product[];
+        }>(r, 'Could not parse product response.');
       })
       .then((data) => {
         if (!active || !data?.product) return;

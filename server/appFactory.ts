@@ -132,10 +132,12 @@ export function createApiApp(getStore: () => Promise<DataStore> | DataStore): Ex
   app.use((req, _res, next) => {
     if (req.url.startsWith('/.netlify/functions/api')) {
       const rest = req.url.slice('/.netlify/functions/api'.length) || '/';
-      if (rest === '/sitemap.xml' || rest.startsWith('/api/')) {
+      if (rest.startsWith('/sitemap.xml') || rest.startsWith('/api/') || rest === '/api') {
         req.url = rest;
+      } else if (rest === '/' || rest.startsWith('?')) {
+        req.url = `/api${rest === '/' ? '' : rest}`;
       } else {
-        req.url = rest === '/' ? '/api' : `/api${rest.startsWith('/') ? '' : '/'}${rest}`;
+        req.url = `/api${rest.startsWith('/') ? '' : '/'}${rest}`;
       }
     }
     next();
@@ -2606,6 +2608,11 @@ export function createApiApp(getStore: () => Promise<DataStore> | DataStore): Ex
       res.json({ staff: toPublicUser(created) });
     })
   );
+
+  // Ensure unmatched /api/* paths always return JSON instead of HTML
+  app.use('/api', (_req: Request, res: Response) => {
+    res.status(404).json({ error: 'API endpoint not found.' });
+  });
 
   // Express JSON error boundary — never leak credentials or stack traces to client
   app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {

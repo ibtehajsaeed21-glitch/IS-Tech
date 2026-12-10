@@ -13,7 +13,7 @@ import type {
   UserProfile,
 } from './types';
 import { DEFAULT_STORE_SETTINGS } from '../server/seedData';
-import { apiFetch, readApiError } from './utils/staticFallback';
+import { apiFetch, readApiError, readApiJson } from './utils/staticFallback';
 import { Header, type AppRoute } from './components/Header';
 import { MobileBottomNav } from './components/MobileBottomNav';
 import { HomePage } from './components/HomePage';
@@ -117,7 +117,12 @@ export default function App() {
         const msg = await readApiError(sfRes, 'Unable to load store configuration.');
         setStoreError(msg);
       } else {
-        const sf = await sfRes.json();
+        const sf = await readApiJson<{
+          categories?: Category[];
+          settings?: StoreSettings;
+          delivery_zones?: DeliveryZone[];
+          featured_reviews?: Review[];
+        }>(sfRes, 'Unable to parse store configuration.');
         setCategories(sf.categories || []);
         if (sf.settings) setSettings(sf.settings);
         setDeliveryZones(sf.delivery_zones || []);
@@ -127,11 +132,15 @@ export default function App() {
         const msg = await readApiError(prRes, 'Unable to load products from database.');
         setStoreError((prev) => prev || msg);
       } else {
-        const pr = await prRes.json();
+        const pr = await readApiJson<{ products?: Product[] }>(prRes, 'Unable to parse product catalog.');
         setProducts(pr.products || []);
       }
-    } catch {
-      setStoreError('Could not reach the store server. Please check your connection and try again.');
+    } catch (err) {
+      setStoreError(
+        err instanceof Error
+          ? err.message
+          : 'Could not reach the store server. Please check your connection and try again.'
+      );
     } finally {
       setLoadingStore(false);
     }
